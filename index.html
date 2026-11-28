@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Familiens julekalender</title>
+<meta name="theme-color" content="#0b2a22">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#0a2820; --bg2:#103d2f; --card:#14463a; --card2:#0e3429;
+  --red:#b3122b; --red2:#8a0e22; --gold:#f2c14e; --gold2:#ffe29a;
+  --ink:#f7f1e3; --mute:#9bbdad; --ok:#58d68d; --bad:#ff7a7a;
+  --serif:'Fraunces',Georgia,'Times New Roman',serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:var(--sans); color:var(--ink); min-height:100vh;
+  background:radial-gradient(1200px 700px at 50% -10%,var(--bg2),var(--bg1) 70%) fixed;
+  -webkit-font-smoothing:antialiased;
+}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#snow span{position:absolute;top:-20px;color:#fff;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) translateX(30px)}}
+.wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+h1{font-family:var(--serif);font-weight:800;font-size:clamp(26px,5vw,40px);margin:0;letter-spacing:-.01em}
+h1 .y{color:var(--gold)}
+.chip{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid #ffffff1f;color:var(--ink);
+  border-radius:999px;padding:7px 14px 7px 10px;font:600 14px var(--sans);cursor:pointer}
+.chip:hover{background:#1a5546}
+.chip .e{font-size:20px}
+.chip .pts{color:var(--gold)}
+#sub{color:var(--mute);margin:2px 0 14px;font-size:15px}
+#sub b{color:var(--gold2);font-variant-numeric:tabular-nums}
+.banner{background:#3d2d0e;border:1px solid #f2c14e66;color:var(--gold2);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px}
+.banner.err{background:#3d1414;border-color:#ff7a7a66;color:#ffc9c9}
+.tabs{display:inline-flex;background:var(--card2);border-radius:999px;padding:4px;margin-bottom:16px;border:1px solid #ffffff14}
+.tabs button{border:0;background:none;color:var(--mute);font:600 14px var(--sans);padding:8px 18px;border-radius:999px;cursor:pointer}
+.tabs button.on{background:var(--gold);color:#3a2a00}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(78px,21vw,136px);gap:10px;max-width:640px;margin:0 auto}
+.door{position:relative;border:0;border-radius:12px;cursor:pointer;padding:0;color:var(--tc);background-color:var(--bc);
+  background-image:var(--pat);background-size:var(--ps,14px 14px);
+  box-shadow:0 4px 10px #0007,inset 0 0 0 1px #ffffff1f;transition:transform .15s,filter .2s;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--serif);overflow:hidden}
+.door .n{font-size:clamp(28px,8.5vw,46px);font-weight:800;line-height:1;text-shadow:0 0 4px var(--bc),0 0 9px var(--bc),0 0 14px var(--bc)}
+.door.wide .n,.door.tall .n{font-size:clamp(34px,10vw,56px)}
+.door.big .n{font-size:clamp(60px,20vw,108px)}
+.door .star{color:var(--gold);font-size:clamp(14px,4vw,22px);line-height:1;margin-bottom:2px}
+.door .pill{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);background:#0d2a21ee;color:#9ff0c4;font:700 11px var(--sans);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.door .pill.t{background:var(--gold);color:#3a2a00}
+.door .lock{position:absolute;top:6px;right:6px;width:22px;height:22px;display:grid;place-items:center;background:#0d2a21d9;border-radius:50%;font-size:11px}
+.door:hover:not(.locked){transform:translateY(-3px) rotate(-.6deg)}
+.door.locked{cursor:not-allowed}
+.door.today{box-shadow:0 4px 10px #0007,0 0 18px 4px #f2c14eaa;z-index:1}
+.door.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* én tone per farge */
+.c-red{--bc:#b3122b;--tc:#ffeec0;--rb:#d8b24a}
+.c-green{--bc:#14503a;--tc:#f7efd6;--rb:#d8b24a}
+.c-gold{--bc:#d8b24a;--tc:#7a1626}
+.c-cream{--bc:#f4efe2;--tc:#b3122b;--rb:#b3122b}
+.c-navy{--bc:#14264f;--tc:#f2c14e}
+.door.gift::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:17%;transform:translateX(-50%);background:var(--rb)}
+.door.gift::after{content:"";position:absolute;top:50%;left:0;right:0;height:17%;transform:translateY(-50%);background:var(--rb)}
+.door.gift .n,.door.badge .n{position:relative;z-index:1;display:grid;place-items:center;width:60%;aspect-ratio:1;background:var(--bc);border-radius:50%;box-shadow:0 0 0 3px var(--rb,#f4efe2)}
+.door.badge{--rb:#f4efe2}
+.c-cream.badge{--rb:#b3122b}
+.door.wide.badge .n{width:auto;height:66%}
+.door .lock,.door .pill{z-index:2}
+.k-cream-gift{}
+.k-cream-holly{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cellipse cx='13' cy='23' rx='8' ry='3.4' transform='rotate(-28 13 23)' fill='%2314503a'/%3E%3Cellipse cx='25' cy='23' rx='8' ry='3.4' transform='rotate(28 25 23)' fill='%2314503a'/%3E%3Ccircle cx='16.5' cy='20' r='2.4' fill='%23b3122b'/%3E%3Ccircle cx='22' cy='20' r='2.4' fill='%23b3122b'/%3E%3Ccircle cx='19.2' cy='24' r='2.4' fill='%23b3122b'/%3E%3C/svg%3E");background-size:40px 40px}
+.k-cream-plaid{background-image:linear-gradient(90deg,#b3122b40 0 3px,transparent 3px),linear-gradient(#b3122b40 0 3px,transparent 3px);background-size:18px 18px}
+.k-gold-dots{background-image:radial-gradient(#7a162644 1.4px,transparent 1.8px);background-size:14px 14px}
+.k-gold-lattice{background-image:repeating-linear-gradient(45deg,transparent 0 10px,#7a162644 10px 11.5px),repeating-linear-gradient(-45deg,transparent 0 10px,#7a162644 10px 11.5px);background-size:auto}
+.k-gold-stars{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpolygon points='9,2 10.5,7.5 16,9 10.5,10.5 9,16 7.5,10.5 2,9 7.5,7.5' fill='%237a1626' fill-opacity='.3'/%3E%3C/svg%3E");background-size:18px 18px}
+.k-green-dots{background-image:radial-gradient(#ffffff3d 1.4px,transparent 1.8px);background-size:14px 14px}
+.k-green-gift{}
+.k-green-snow{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cg stroke='%23ffffff' stroke-opacity='.38' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cpath d='M13 5v16M5 13h16M7.3 7.3l11.4 11.4M18.7 7.3L7.3 18.7'/%3E%3C/g%3E%3C/svg%3E");background-size:26px 26px}
+.k-green-trees{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='%23ffffff' fill-opacity='.3'%3E%3Cpolygon points='12,2 17,9 14.5,9 19,15 5,15 9.5,9 7,9'/%3E%3Crect x='11' y='15' width='2' height='3'/%3E%3C/g%3E%3C/svg%3E");background-size:24px 24px}
+.k-navy-night{background-image:radial-gradient(#ffffffaa 1px,transparent 1.5px) 0 0/22px 22px,radial-gradient(#f2c14eaa 1.3px,transparent 1.9px) 11px 11px/22px 22px;background-size:auto}
+.k-navy-snow{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cg stroke='%23ffffff' stroke-opacity='.38' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cpath d='M13 5v16M5 13h16M7.3 7.3l11.4 11.4M18.7 7.3L7.3 18.7'/%3E%3C/g%3E%3C/svg%3E");background-size:26px 26px}
+.k-red-candy{background-image:repeating-linear-gradient(-45deg,#b3122b 0 10px,#f4efe2 10px 20px);background-size:auto}
+.k-red-gift{}
+.k-red-plaid{background-image:linear-gradient(90deg,#ffffff3d 0 3px,transparent 3px),linear-gradient(#ffffff3d 0 3px,transparent 3px);background-size:18px 18px}
+.k-red-stars{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpolygon points='9,2 10.5,7.5 16,9 10.5,10.5 9,16 7.5,10.5 2,9 7.5,7.5' fill='%23ffffff' fill-opacity='.3'/%3E%3C/svg%3E");background-size:18px 18px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin-top:18px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+#board{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid #ffffff14;border-radius:14px;padding:12px 14px}
+.row.me{border-color:var(--gold);background:#1a5043}
+.row .rk{width:34px;text-align:center;font:800 20px var(--serif);color:var(--mute)}
+.row .em{font-size:28px}
+.row .nm{flex:1;min-width:0}
+.row .nm b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .nm small{color:var(--mute);font-size:12.5px}
+.row .sc{font:800 24px var(--serif);color:var(--gold);font-variant-numeric:tabular-nums}
+.row .sc small{font:500 12px var(--sans);color:var(--mute);margin-left:2px}
+.empty{color:var(--mute);padding:20px;text-align:center}
+/* modal */
+#ov{position:fixed;inset:0;background:#000a;z-index:10;display:none;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}
+#ov.on{display:flex}
+#modal{background:linear-gradient(180deg,#17493c,#10362c);border:1px solid #f2c14e55;border-radius:20px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:22px 20px 20px;box-shadow:0 20px 60px #000a;position:relative}
+#modal h2{font-family:var(--serif);font-weight:800;font-size:26px;margin:0 0 2px}
+#modal .tag{display:inline-block;background:#ffffff14;color:var(--gold2);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;margin-bottom:12px}
+#modal .q{font-size:17px;line-height:1.45;margin:6px 0 16px}
+#modal .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--mute);font-size:26px;cursor:pointer;line-height:1}
+.opt{display:block;width:100%;text-align:left;background:var(--card2);border:1.5px solid #ffffff1f;color:var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:8px;font:500 15.5px var(--sans);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt:disabled{cursor:default}
+.opt.right{background:#16643f;border-color:var(--ok)}
+.opt.wrong{background:#6b1c1c;border-color:var(--bad)}
+.opt.picked{border-color:var(--gold)}
+.big{font-size:44px;text-align:center;letter-spacing:.06em;margin:6px 0 14px;word-break:break-word}
+.big.letters{font:800 28px var(--serif);color:var(--gold2)}
+input.txt{width:100%;background:var(--card2);border:1.5px solid #ffffff2a;border-radius:12px;color:var(--ink);padding:12px 14px;font:500 16px var(--sans);outline:none}
+input.txt:focus{border-color:var(--gold)}
+.btn{background:var(--gold);color:#3a2a00;border:0;border-radius:12px;padding:12px 18px;font:700 15px var(--sans);cursor:pointer;margin-top:10px}
+.btn:hover{background:var(--gold2)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#ffffff14;color:var(--ink)}
+.note{margin-top:12px;font-size:14px;color:var(--mute);line-height:1.5}
+.note.ok{color:var(--ok)} .note.bad{color:var(--bad)}
+.res{margin-top:14px;padding:12px 14px;border-radius:12px;background:#0b2b22;border:1px solid #ffffff14;font-size:14.5px;line-height:1.5}
+.res b{color:var(--gold)}
+.bar{position:relative;background:var(--card2);border:1.5px solid #ffffff1f;border-radius:12px;margin-bottom:8px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:#2a7a5f66}
+.bar.mine{border-color:var(--gold)}
+.bar>span{position:relative;display:flex;justify-content:space-between;gap:10px;padding:11px 14px;font-size:15px}
+/* kryssord */
+.cw{--cs:min(36px,calc((100vw - 76px)/var(--w)));display:grid;grid-template-columns:repeat(var(--w),var(--cs));grid-auto-rows:var(--cs);gap:2px;justify-content:center;margin:6px 0 14px}
+.cw .cell{position:relative}
+.cw .cell input{width:100%;height:100%;box-sizing:border-box;padding:0;text-align:center;text-transform:uppercase;background:#f7f1e3;color:#1c2b27;border:2px solid transparent;border-radius:5px;font:800 calc(var(--cs)*.55) var(--sans);caret-color:transparent;outline:none}
+.cw .cell input:disabled{opacity:1;-webkit-text-fill-color:#1c2b27}
+.cw .cell.hl input{background:#ffe29a}
+.cw .cell.cur input{background:#f2c14e;border-color:#b3122b}
+.cw .cell.key input{background:#f2c14e}
+.cw .cell.ok input{background:#bdf0d0}
+.cw .cell.bad input{background:#ffc9c9}
+.cw .cell i{position:absolute;top:1px;left:3px;font:700 calc(var(--cs)*.28) var(--sans);font-style:normal;color:#b3122b;pointer-events:none;z-index:1}
+.cw-sol{white-space:pre;text-align:center;font:800 20px var(--serif);color:var(--gold2);margin:-4px 0 12px;min-height:28px}
+.cwc h3{font:700 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--gold2);margin:12px 0 4px}
+.cwc .cl{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;color:var(--ink);padding:5px 8px;font:500 14.5px var(--sans);line-height:1.4;cursor:pointer}
+.cwc .cl b{color:var(--gold);margin-right:6px}
+.cwc .cl span{color:var(--mute)}
+.cwc .cl.on{background:#ffffff1c}
+.cwc .cl.ok b::after{content:' ✓';color:var(--ok)}
+.cwc .cl.bad b::after{content:' ✗';color:var(--bad)}
+.fq{margin-bottom:18px}
+.fq .q{margin-bottom:8px;font-weight:600}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0 10px}
+.emoji-grid button{font-size:24px;background:var(--card2);border:1.5px solid transparent;border-radius:10px;padding:6px 0;cursor:pointer}
+.emoji-grid button.on{border-color:var(--gold);background:#1d5a49}
+.pl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.pl button{background:var(--card2);border:1.5px solid #ffffff22;color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px var(--sans);cursor:pointer}
+.pl button:hover{border-color:var(--gold)}
+label.l{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#fff;color:#12261f;padding:11px 18px;border-radius:12px;
+  font:600 14px var(--sans);opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.confetti{position:fixed;top:-30px;font-size:24px;z-index:20;pointer-events:none;animation:conf 1.6s ease-in forwards}
+@keyframes conf{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
+#testbar{display:none;background:#2d1b4a;border:1px solid #b08cff66;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px;align-items:center;gap:10px;flex-wrap:wrap}
+#testbar.on{display:flex}
+#testbar input{background:#1b0f30;color:#fff;border:1px solid #b08cff66;border-radius:8px;padding:6px 8px;font:500 14px var(--sans)}
+@media (prefers-reduced-motion:reduce){#snow{display:none}.confetti{animation:none}}
+</style>
+</head>
+<body>
+<div id="snow" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <h1 id="title">Familiens julekalender <span class="y">2026</span></h1>
+    <button class="chip" id="me" hidden></button>
+  </header>
+  <p id="sub"></p>
+  <div id="banners"></div>
+  <div id="testbar"></div>
+  <div class="tabs" role="tablist">
+    <button id="tab-cal" class="on" role="tab">Kalender</button>
+    <button id="tab-board" role="tab">Poengtavle</button>
+  </div>
+  <section id="view-cal">
+    <div id="grid"></div>
+    <div class="legend">
+      <span>🔒 Låst til datoen</span>
+      <span>✓ Fullført</span>
+      <span>✨ Gullkant og «I dag» = dagens luke</span>
+      <span>+<span id="bonusN">5</span> poeng ekstra hvis du åpner luka på selve dagen</span>
+    </div>
+  </section>
+  <section id="view-board" hidden><div id="board"></div></section>
+</div>
+
+<div id="ov" role="dialog" aria-modal="true"><div id="modal"><button class="x" id="mx" aria-label="Lukk">×</button><div id="mb"></div></div></div>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="content.js"></script>
+<script>
+(function(){
+'use strict';
+const C = window.JK_CONFIG, DAYS = window.JK_DAYS;
+const DB = (C.DB_URL || '').replace(/\/+$/, '');
+const EMOJIS = ['🎅','🤶','🧝','🦌','⛄','🎄','⭐','🎁','🍪','🧦','🔔','🕯️','🐻‍❄️','🦉','🧣','🍊'];
+const TYPE_ICON = {poll:'🗳️', quiz:'🎯', text:'🧩', number:'🔢', task:'📸', finale:'🏁', crossword:'✏️'};
+const TYPE_NAME = {poll:'Avstemning', quiz:'Quiz', text:'Gåte', number:'Gjett tallet', task:'Dagens oppdrag', finale:'Finale', crossword:'Kryssord'};
+
+const S = { me:null, players:{}, offset:0, test:{on:false, ms:0, date:''}, tab:'cal', openDay:null, dbErr:false, clockSynced:false };
+
+/* ---------- helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(props||{})){
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()){ if (kid == null || kid === false) continue; e.append(kid.nodeType ? kid : document.createTextNode(String(kid))); }
+  return e;
+}
+const pad = n => String(n).padStart(2,'0');
+const dayKey = d => `${C.YEAR}-12-${pad(d)}`;
+const osloDate = ms => new Intl.DateTimeFormat('en-CA',{timeZone:C.TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(ms);
+const nowMs = () => S.test.on ? S.test.ms : Date.now() + S.offset;
+const todayStr = () => osloDate(nowMs());
+const isUnlocked = d => todayStr() >= dayKey(d);
+const daysUntil = d => Math.round((Date.parse(dayKey(d)+'T00:00:00Z') - Date.parse(todayStr()+'T00:00:00Z')) / 864e5);
+function todayNum(){
+  const t = todayStr();
+  if (t < dayKey(1)) return 0;
+  if (t > dayKey(C.DAYS)) return C.DAYS + 1;
+  return Number(t.slice(8,10));
+}
+function norm(s){
+  return String(s).toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a')
+    .normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+}
+function lev(a,b){
+  const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  let prev=Array.from({length:n+1},(_,i)=>i);
+  for(let i=1;i<=m;i++){ const cur=[i]; for(let j=1;j<=n;j++){ cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)); } prev=cur; }
+  return prev[n];
+}
+function textMatches(input, answers){
+  const g = norm(input); if (!g) return false;
+  return answers.some(a => { const n = norm(a); return g === n || (n.length > 5 && lev(g,n) <= 1); });
+}
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2600); }
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const set=['🎉','⭐','✨','🎄','🎁','❄️'];
+  for(let i=0;i<22;i++){ const s=h('span',{class:'confetti',text:set[i%set.length]}); s.style.left=Math.random()*100+'vw'; s.style.animationDelay=(Math.random()*.5)+'s'; s.style.animationDuration=(1.2+Math.random())+'s'; document.body.append(s); setTimeout(()=>s.remove(),3000); }
+}
+
+/* ---------- datalag (Firebase REST eller lokal demo) ---------- */
+const LS_ME='jk_me_'+C.YEAR, LS_DEMO='jk_demo_'+C.YEAR;
+const demoRead = () => { try{ return JSON.parse(localStorage.getItem(LS_DEMO)) || {}; }catch(e){ return {}; } };
+const demoWrite = p => { try{ localStorage.setItem(LS_DEMO, JSON.stringify(p)); }catch(e){} };
+
+async function loadPlayers(){
+  if (!DB){ S.players = demoRead(); S.dbErr = false; return; }
+  try{
+    const r = await fetch(DB + '/players.json', {cache:'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    S.players = (await r.json()) || {};
+    S.dbErr = false;
+  }catch(e){ S.dbErr = true; }
+}
+async function saveProfile(me){
+  if (S.test.on) return;
+  if (!DB){ const p = demoRead(); p[me.id] = Object.assign(p[me.id]||{}, {name:me.name, emoji:me.emoji}); demoWrite(p); S.players = p; return; }
+  const r = await fetch(`${DB}/players/${me.id}.json`, {method:'PATCH', body:JSON.stringify({name:me.name, emoji:me.emoji})});
+  if (!r.ok) throw new Error('save');
+  await loadPlayers();
+}
+async function saveResult(d, data){
+  const me = S.me, key = 'd'+d;
+  if (S.test.on){
+    const p = S.players[me.id] || (S.players[me.id] = {name:me.name, emoji:me.emoji});
+    (p.results = p.results || {})[key] = Object.assign({}, data, data.done ? {at:nowMs()} : {});
+    return;
+  }
+  if (!DB){
+    const all = demoRead(); const p = all[me.id] || (all[me.id] = {name:me.name, emoji:me.emoji});
+    (p.results = p.results || {})[key] = Object.assign({}, data, data.done ? {at:Date.now()+S.offset} : {});
+    demoWrite(all); S.players = all; return;
+  }
+  const body = Object.assign({}, data); if (data.done) body.at = {'.sv':'timestamp'};
+  const r = await fetch(`${DB}/players/${me.id}/results/${key}.json`, {method:'PUT', body:JSON.stringify(body)});
+  if (!r.ok) throw new Error('save');
+  await loadPlayers();
+}
+async function syncClock(){
+  try{
+    const r = await fetch(location.href.split('#')[0].split('?')[0], {method:'HEAD', cache:'no-store'});
+    const d = r.headers.get('Date');
+    if (d){ const off = Date.parse(d) - Date.now(); if (!isNaN(off)){ S.offset = off; S.clockSynced = true; } }
+  }catch(e){}
+}
+
+/* ---------- poeng ---------- */
+const resOf = (p,d) => (p && p.results && p.results['d'+d]) || null;
+const isDone = r => !!(r && r.done);
+const onTime = (r,d) => !!(r && r.at && osloDate(r.at) === dayKey(d));
+function dayPts(p,d){ const r = resOf(p,d); if(!isDone(r)) return 0; return (r.pts||0) + (onTime(r,d) ? C.POINTS.onTimeBonus : 0); }
+function total(p){ let t=0; for(let d=1; d<=C.DAYS; d++) t += dayPts(p,d); return t; }
+function doneCount(p){ let n=0; for(let d=1; d<=C.DAYS; d++) if(isDone(resOf(p,d))) n++; return n; }
+function streak(p){
+  let d = Math.min(todayNum(), C.DAYS); if (d < 1) return 0;
+  if (!(isDone(resOf(p,d)) && onTime(resOf(p,d),d))) d--;
+  let n = 0;
+  while (d >= 1 && isDone(resOf(p,d)) && onTime(resOf(p,d),d)){ n++; d--; }
+  return n;
+}
+const myP = () => S.players[S.me.id] || {name:S.me.name, emoji:S.me.emoji};
+
+/* ---------- visning: header, kalender, poengtavle ---------- */
+function renderHeader(){
+  const chip = $('#me');
+  if (S.me){ chip.hidden = false; chip.replaceChildren(h('span',{class:'e',text:S.me.emoji}), h('span',{text:S.me.name}), h('span',{class:'pts',text:total(myP())+' p'})); }
+  $('#bonusN').textContent = C.POINTS.onTimeBonus;
+  const banners = $('#banners'); banners.replaceChildren();
+  if (!DB) banners.append(h('div',{class:'banner',text:'Demo-modus: ingen database er koblet til, så poengene lagres bare på denne enheten. Se README.md for oppsett.'}));
+  if (S.dbErr) banners.append(h('div',{class:'banner err',text:'Får ikke kontakt med poengtavlen akkurat nå. Prøver igjen automatisk.'}));
+  if (S.test.on) banners.append(h('div',{class:'banner',text:'Testmodus: poengene dine lagres ikke og telles ikke med.'}));
+}
+function renderSub(){
+  const sub = $('#sub'), t = todayNum();
+  if (t === 0){
+    const n = daysUntil(1);
+    sub.replaceChildren('Første luke åpner om ', h('b',{text:n+(n===1?' dag':' dager')}), ' (1. desember).');
+  } else if (t > C.DAYS){
+    sub.textContent = 'Alle lukene er åpne. God jul! Sjekk poengtavlen for å se hvem som tok hjem seieren.';
+  } else {
+    const parts = new Intl.DateTimeFormat('en-GB',{timeZone:C.TZ,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(nowMs());
+    const g = ty => Number(parts.find(p=>p.type===ty).value);
+    let left = 86400 - (g('hour')*3600 + g('minute')*60 + g('second'));
+    const hh = Math.floor(left/3600), mm = Math.floor(left%3600/60), ss = left%60;
+    if (t === C.DAYS) sub.textContent = 'Siste luke er åpen. God jul og lykke til med kryssordet!';
+    else sub.replaceChildren('Luke ' + t + ' er åpen. Neste luke om ', h('b',{text:`${pad(hh)}:${pad(mm)}:${pad(ss)}`}));
+  }
+}
+/* Plassering [kolonne, rad, bredde, høyde] i et 4-kolonners rutenett, i en fast blandet rekkefølge */
+const PLACE = {10:[1,1,2,1],3:[3,1,1,1],19:[4,1,1,1],14:[1,2,1,1],6:[2,2,1,2],11:[3,2,1,1],23:[4,2,1,1],5:[1,3,1,1],24:[3,3,2,2],
+  17:[1,4,1,1],1:[2,4,1,1],12:[1,5,2,1],18:[3,5,1,2],8:[4,5,1,1],16:[1,6,1,1],4:[2,6,1,1],20:[4,6,1,1],2:[1,7,1,1],13:[2,7,2,1],
+  22:[4,7,1,1],7:[1,8,1,1],21:[2,8,1,1],9:[3,8,1,1],15:[4,8,1,1]};
+const STY = {"1":"green-trees","2":"navy-snow","3":"red-gift","4":"gold-dots","5":"cream-plaid","6":"gold-stars","7":"green-gift","8":"cream-gift","9":"gold-lattice","10":"cream-holly","11":"green-dots","12":"cream-holly","13":"cream-plaid","14":"red-stars","15":"navy-night","16":"green-dots","17":"navy-snow","18":"red-candy","19":"gold-stars","20":"gold-dots","21":"red-plaid","22":"green-snow","23":"cream-gift","24":"navy-night"};
+const STY_KEYS = Object.values(STY);
+function renderCal(){
+  const g = $('#grid'); g.replaceChildren();
+  const t = todayNum(), me = S.me ? myP() : null, fixed = C.DAYS === 24;
+  for (let d=1; d<=C.DAYS; d++){
+    const unlocked = isUnlocked(d), r = me && resOf(me,d), done = isDone(r);
+    const pl = fixed ? PLACE[d] : null;
+    const sk = STY[d] || STY_KEYS[d % STY_KEYS.length], [sc, sd] = sk.split('-');
+    const cls = ['door', 'c-' + sc, 'k-' + sk];
+    if (sd === 'gift') cls.push('gift'); if (sd === 'candy' || sd === 'holly') cls.push('badge');
+    if (pl){ if (pl[2]>1 && pl[3]>1) cls.push('big'); else if (pl[2]>1) cls.push('wide'); else if (pl[3]>1) cls.push('tall'); }
+    if (!unlocked) cls.push('locked'); else if (done) cls.push('done'); else if (d === t) cls.push('today');
+    const kids = [];
+    if (d === 24 && fixed) kids.push(h('span',{class:'star',text:'★'}));
+    kids.push(h('span',{class:'n',text:d}));
+    if (!unlocked) kids.push(h('span',{class:'lock',text:'🔒'}));
+    else if (done) kids.push(h('span',{class:'pill',text:'✓ '+dayPts(me,d)+' p'}));
+    else if (d === t) kids.push(h('span',{class:'pill t',text:'I dag'}));
+    const b = h('button',{class:cls.join(' '), 'aria-label':`Luke ${d}`+(unlocked?'':' (låst)'), onclick:()=>onDoor(d,b)}, kids);
+    if (pl) b.style.cssText = `grid-column:${pl[0]} / span ${pl[2]};grid-row:${pl[1]} / span ${pl[3]}`;
+    g.append(b);
+  }
+}
+function renderBoard(){
+  const box = $('#board'); box.replaceChildren();
+  const list = Object.entries(S.players).filter(([,p])=>p && p.name).map(([id,p])=>({id,p,pts:total(p),n:doneCount(p),st:streak(p)}));
+  list.sort((a,b)=> b.pts-a.pts || b.n-a.n || String(a.p.name).localeCompare(String(b.p.name),'nb'));
+  if (!list.length){ box.append(h('div',{class:'empty',text:'Ingen spillere ennå. Vær den første!'})); return; }
+  const t = Math.min(todayNum(), C.DAYS);
+  list.forEach((x,i)=>{
+    const medal = ['🥇','🥈','🥉'][i] || String(i+1);
+    const doneToday = t>=1 && isDone(resOf(x.p,t));
+    const bits = [`${x.n}/${C.DAYS} luker`];
+    if (x.st >= 2) bits.push(`🔥 ${x.st} dager på rad`);
+    if (doneToday) bits.push('✅ dagens luke');
+    box.append(h('div',{class:'row'+(S.me && x.id===S.me.id?' me':'')},
+      h('div',{class:'rk',text:medal}), h('div',{class:'em',text:x.p.emoji||'🎄'}),
+      h('div',{class:'nm'}, h('b',{text:x.p.name + (S.me && x.id===S.me.id ? ' (deg)' : '')}), h('small',{text:bits.join(' · ')})),
+      h('div',{class:'sc'}, String(x.pts), h('small',{text:'p'}))));
+  });
+}
+function renderAll(){ renderHeader(); renderSub(); renderCal(); renderBoard(); }
+function setTab(t){
+  S.tab = t;
+  $('#view-cal').hidden = t!=='cal'; $('#view-board').hidden = t!=='board';
+  $('#tab-cal').classList.toggle('on', t==='cal'); $('#tab-board').classList.toggle('on', t==='board');
+}
+
+/* ---------- modal ---------- */
+function showModal(nodes){ $('#mb').replaceChildren(...nodes); $('#mx').style.display = ''; $('#ov').classList.add('on'); $('#modal').scrollTop = 0; }
+function closeModal(){ $('#ov').classList.remove('on'); S.openDay = null; }
+function onDoor(d, btn){
+  if (!S.me){ openSetup(); return; }
+  if (!isUnlocked(d)){
+    btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+    const n = daysUntil(d);
+    toast(`Luke ${d} åpner om ${n} ${n===1?'dag':'dager'} (${d}. desember).`);
+    return;
+  }
+  openDay(d);
+}
+function head(d){
+  const day = DAYS[d];
+  return [h('h2',{text:`Luke ${d}: ${day.title}`}), h('span',{class:'tag',text:TYPE_NAME[day.type]})];
+}
+function resultBox(d, r, extra){
+  const bonus = onTime(r,d);
+  const kids = [h('b',{text:`+${dayPts(myP(),d)} poeng`})];
+  if (bonus) kids.push(` (inkl. +${C.POINTS.onTimeBonus} for å åpne på selve dagen)`);
+  else kids.push(' (ingen dagsbonus, siden luka ikke ble fullført på dagen)');
+  const box = h('div',{class:'res'}, kids);
+  if (extra) box.append(h('div',{style:'margin-top:6px',text:extra}));
+  return box;
+}
+async function commit(d, data, after){
+  try{ await saveResult(d, data); renderAll(); after(); }
+  catch(e){ toast('Kunne ikke lagre svaret. Sjekk nettet og prøv igjen.'); }
+}
+function openDay(d){
+  S.openDay = d;
+  const day = DAYS[d]; if(!day) return;
+  const f = {poll:viewPoll, quiz:viewQuiz, text:viewText, number:viewNumber, task:viewTask, finale:viewFinale, crossword:viewCrossword}[day.type];
+  showModal(f(d, day));
+}
+function rerender(d){ if (S.openDay === d) openDay(d); }
+
+/* quiz */
+function viewQuiz(d, day){
+  const r = resOf(myP(), d), done = isDone(r);
+  const kids = head(d); kids.push(h('div',{class:'q',text:day.q}));
+  day.options.forEach((o,i)=>{
+    const cls = ['opt']; if (done){ if (i===day.answer) cls.push('right'); else if (i===r.choice) cls.push('wrong'); }
+    kids.push(h('button',{class:cls.join(' '), disabled:done, onclick:()=>{
+      const ok = i===day.answer;
+      commit(d, {done:true, choice:i, pts: ok?C.POINTS.quiz:0}, ()=>{ if(ok) confetti(); rerender(d); });
+    }}, o));
+  });
+  if (done){
+    kids.push(h('div',{class:'note '+(r.choice===day.answer?'ok':'bad'),text:r.choice===day.answer?'Riktig!':'Feil denne gangen.'}));
+    kids.push(h('div',{class:'note',text:day.explain||''}));
+    kids.push(resultBox(d, r));
+  } else kids.push(h('div',{class:'note',text:`Ett forsøk. Riktig svar gir ${C.POINTS.quiz} poeng.`}));
+  return kids;
+}
+/* text (emoji / anagram) */
+function viewText(d, day){
+  const r = resOf(myP(), d), done = isDone(r), tries = (r && r.tries) || 0, max = C.POINTS.text.length;
+  const kids = head(d);
+  kids.push(h('div',{class:'q',text:day.q}));
+  kids.push(h('div',{class:'big'+(/\p{Extended_Pictographic}/u.test(day.display)?'':' letters'),text:day.display}));
+  if (done){
+    const ok = r.pts > 0;
+    kids.push(h('div',{class:'note '+(ok?'ok':'bad'),text: ok ? 'Riktig!' : 'Ingen flere forsøk.'}));
+    kids.push(h('div',{class:'note',text:'Svaret er: ' + day.answers[0]}));
+    kids.push(resultBox(d, r));
+    return kids;
+  }
+  const inp = h('input',{class:'txt',type:'text',placeholder:'Skriv svaret ditt …',autocomplete:'off',autocapitalize:'off','aria-label':'Svar'});
+  const submit = () => {
+    const v = inp.value.trim(); if(!v) return;
+    if (textMatches(v, day.answers)){
+      commit(d, {done:true, tries, pts:C.POINTS.text[Math.min(tries,max-1)]}, ()=>{ confetti(); rerender(d); });
+    } else if (tries+1 >= max){
+      commit(d, {done:true, tries:tries+1, pts:0}, ()=>rerender(d));
+    } else {
+      commit(d, {done:false, tries:tries+1}, ()=>{ rerender(d); toast('Ikke helt. Prøv igjen!'); });
+    }
+  };
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+  kids.push(inp, h('button',{class:'btn',onclick:submit},'Svar'));
+  kids.push(h('div',{class:'note',text:`Forsøk ${tries+1} av ${max}. Poeng: ${C.POINTS.text.slice(0,max).join(' / ')} etter hvor tidlig du klarer det.`}));
+  if (tries >= 1 && day.hint) kids.push(h('div',{class:'note',text:'💡 Hint: '+day.hint}));
+  setTimeout(()=>inp.focus(),50);
+  return kids;
+}
+/* number */
+function viewNumber(d, day){
+  const r = resOf(myP(), d), done = isDone(r);
+  const kids = head(d); kids.push(h('div',{class:'q',text:day.q}));
+  if (done){
+    kids.push(h('div',{class:'res'}, 'Du gjettet ', h('b',{text:`${r.guess} ${day.unit||''}`}), '. Riktig svar: ', h('b',{text:`${day.answer} ${day.unit||''}`}), '. ', day.explain||''));
+    kids.push(resultBox(d, r));
+    return kids;
+  }
+  const inp = h('input',{class:'txt',type:'text',inputmode:'decimal',placeholder:`Ditt gjett (${day.unit||'tall'})`,autocomplete:'off','aria-label':'Gjett'});
+  const submit = () => {
+    const g = parseFloat(inp.value.replace(/\s/g,'').replace(',','.'));
+    if (isNaN(g)){ toast('Skriv inn et tall.'); return; }
+    const err = Math.abs(g - day.answer) / Math.abs(day.answer);
+    let pts = day.fallback ?? 0; for (const [lim,p] of day.tiers){ if (err <= lim){ pts = p; break; } }
+    commit(d, {done:true, guess:g, pts}, ()=>{ if(pts >= day.tiers[0][1]) confetti(); rerender(d); });
+  };
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+  kids.push(inp, h('button',{class:'btn',onclick:submit},'Lås inn gjettet'));
+  kids.push(h('div',{class:'note',text:'Ett forsøk. Jo nærmere du kommer, jo flere poeng.'}));
+  setTimeout(()=>inp.focus(),50);
+  return kids;
+}
+/* poll */
+function pollOptions(day){
+  if (day.options === 'players') return Object.entries(S.players).filter(([,p])=>p&&p.name).map(([id,p])=>({key:id,label:(p.emoji||'🎄')+' '+p.name}));
+  return day.options.map((o,i)=>({key:String(i),label:o}));
+}
+function viewPoll(d, day){
+  const r = resOf(myP(), d), done = isDone(r);
+  const kids = head(d); kids.push(h('div',{class:'q',text:day.q}));
+  const opts = pollOptions(day);
+  if (!done){
+    opts.forEach(o=> kids.push(h('button',{class:'opt',onclick:()=>commit(d,{done:true,choice:o.key,pts:C.POINTS.poll},()=>rerender(d))}, o.label)));
+    kids.push(h('div',{class:'note',text:`Svar for å se hva de andre mener. Du får ${C.POINTS.poll} poeng for å delta.`}));
+    return kids;
+  }
+  const counts = {}; let n = 0;
+  Object.values(S.players).forEach(p=>{ const rr = resOf(p,d); if (isDone(rr) && rr.choice != null){ counts[rr.choice] = (counts[rr.choice]||0)+1; n++; } });
+  const max = Math.max(1, ...Object.values(counts));
+  const shown = opts.slice().sort((a,b)=>(counts[b.key]||0)-(counts[a.key]||0));
+  shown.forEach(o=>{
+    const c = counts[o.key]||0;
+    const bar = h('div',{class:'bar'+(String(r.choice)===o.key?' mine':'')}, h('i',{style:`width:${Math.round(c/max*100)}%`}), h('span',{}, h('span',{text:o.label}), h('b',{text:c})));
+    kids.push(bar);
+  });
+  kids.push(h('div',{class:'note',text:`${n} ${n===1?'person har':'personer har'} stemt. Resultatet oppdateres live.`}));
+  kids.push(resultBox(d, r));
+  return kids;
+}
+/* task */
+function viewTask(d, day){
+  const r = resOf(myP(), d), done = isDone(r);
+  const kids = head(d); kids.push(h('div',{class:'q',text:day.desc}));
+  const others = Object.entries(S.players).filter(([id,p])=>p&&p.name&&id!==S.me.id&&isDone(resOf(p,d))).length;
+  if (done){ kids.push(resultBox(d, r)); kids.push(h('div',{class:'note',text:others?`${others} andre har også gjort oppdraget.`:'Du er først ute!'})); return kids; }
+  kids.push(h('button',{class:'btn',onclick:()=>commit(d,{done:true,pts:C.POINTS.task},()=>{confetti();rerender(d);})},'✅ Jeg har gjort det!'));
+  kids.push(h('div',{class:'note',text:`Dette går på ærlig ære. ${C.POINTS.task} poeng når det er gjort.`+(others?` ${others} har allerede gjort det.`:'')}));
+  return kids;
+}
+/* finale */
+function viewFinale(d, day){
+  const r = resOf(myP(), d), done = isDone(r);
+  const kids = head(d); if (day.intro) kids.push(h('div',{class:'q',text:day.intro}));
+  const picks = done ? (r.choices||[]) : [];
+  day.questions.forEach((q,qi)=>{
+    const box = h('div',{class:'fq'}, h('div',{class:'q',text:(qi+1)+'. '+q.q}));
+    q.options.forEach((o,oi)=>{
+      const cls = ['opt'];
+      if (done){ if (oi===q.answer) cls.push('right'); else if (oi===picks[qi]) cls.push('wrong'); }
+      const b = h('button',{class:cls.join(' '), disabled:done, 'data-q':qi, 'data-o':oi, onclick:()=>{
+        box.querySelectorAll('.opt').forEach(x=>x.classList.remove('picked')); b.classList.add('picked'); sel[qi]=oi;
+      }}, o);
+      box.append(b);
+    });
+    if (done) box.append(h('div',{class:'note',text:q.explain||''}));
+    kids.push(box);
+  });
+  const sel = [];
+  if (done){ kids.push(resultBox(d, r, `${picks.filter((c,i)=>c===day.questions[i].answer).length} av ${day.questions.length} riktige.`)); return kids; }
+  const go = h('button',{class:'btn',onclick:()=>{
+    if (sel.filter(x=>x!=null).length < day.questions.length){ toast('Svar på alle spørsmålene først.'); return; }
+    const right = sel.filter((c,i)=>c===day.questions[i].answer).length;
+    commit(d,{done:true,choices:sel.slice(),pts:right*C.POINTS.finale},()=>{ if(right) confetti(); rerender(d); });
+  }},'Lever finalen');
+  kids.push(go, h('div',{class:'note',text:`Du får ${C.POINTS.finale} poeng per riktige svar. Ett forsøk.`}));
+  return kids;
+}
+
+/* kryssord */
+function viewCrossword(d, day){
+  const r = resOf(myP(), d), done = isDone(r), W_ = day.words;
+  const cells = {}; let H = 0, W = 0;
+  W_.forEach((w,i)=>{ for (let k=0;k<w.a.length;k++){
+    const rr = w.r + (w.dir==='D'?k:0), cc = w.c + (w.dir==='A'?k:0), key = rr+','+cc;
+    (cells[key] = cells[key] || {r:rr,c:cc,ch:w.a[k].toUpperCase(),ws:{}}).ws[w.dir] = i;
+    H = Math.max(H,rr+1); W = Math.max(W,cc+1);
+  }});
+  const starts = [...new Set(W_.map(w=>w.r+','+w.c))].map(k=>k.split(',').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const numOf = {}; starts.forEach((s,i)=>{ numOf[s[0]+','+s[1]] = i+1; });
+  const nr = i => numOf[W_[i].r+','+W_[i].c];
+  const kids = head(d); if (day.intro) kids.push(h('div',{class:'q',text:day.intro}));
+  const keySet = new Set((day.keyCells||[]).map(k=>k.join(',')));
+  const grid = h('div',{class:'cw',style:`--w:${W}`}), inputs = {};
+  const solEl = h('div',{class:'cw-sol'});
+  const saved = done && typeof r.fill === 'string' ? r.fill.split('|') : null;
+  let cur = null, dir = 'A';
+  const wordOk = i => W_[i].a.toUpperCase().split('').every((ch,k)=>{ const w=W_[i]; const key=(w.r+(w.dir==='D'?k:0))+','+(w.c+(w.dir==='A'?k:0)); return inputs[key].value.toUpperCase()===ch; });
+  const wordCells = i => { const w=W_[i]; return w.a.split('').map((_,k)=>(w.r+(w.dir==='D'?k:0))+','+(w.c+(w.dir==='A'?k:0))); };
+  const activeWord = () => { if(!cur) return null; const ws = cells[cur].ws; return ws[dir]!=null ? ws[dir] : (ws.A!=null?ws.A:ws.D); };
+  const clueEls = {};
+  function paint(){
+    const aw = activeWord(), set = aw!=null ? new Set(wordCells(aw)) : new Set();
+    Object.entries(inputs).forEach(([k,el])=>{ const p=el.parentNode; p.classList.toggle('hl',set.has(k)&&k!==cur); p.classList.toggle('cur',k===cur); });
+    Object.entries(clueEls).forEach(([i,el])=>el.classList.toggle('on',+i===aw));
+    if (day.keyCells && !done) { const ls = day.keyCells.map(k=>(inputs[k.join(',')]&&inputs[k.join(',')].value)||'_'); let out = '', n = 0; (day.solution||'').split(' ').forEach((wd,i)=>{ out += (i?'   ':'') + ls.slice(n,n+wd.length).join(' '); n += wd.length; }); solEl.textContent = out || ls.join(' '); }
+  }
+  function go(key){ if(inputs[key]){ inputs[key].focus(); inputs[key].select(); } }
+  function step(dr,dc){ // neste rute i en retning (hopper over tomme felt)
+    let [rr,cc] = cur.split(',').map(Number);
+    for (let n=0;n<Math.max(H,W);n++){ rr+=dr; cc+=dc; if (rr<0||cc<0||rr>=H||cc>=W) return; if (inputs[rr+','+cc]) return go(rr+','+cc); }
+  }
+  function along(delta){ const aw=activeWord(); if(aw==null) return; const list=wordCells(aw), i=list.indexOf(cur)+delta; if(i>=0&&i<list.length) go(list[i]); }
+  Object.values(cells).sort((a,b)=>a.r-b.r||a.c-b.c).forEach(cl=>{
+    const key = cl.r+','+cl.c;
+    const inp = h('input',{type:'text',maxlength:'2',autocomplete:'off',autocapitalize:'characters',spellcheck:'false','aria-label':`Rute rad ${cl.r+1}, kolonne ${cl.c+1}`});
+    inputs[key] = inp;
+    const box = h('div',{class:'cell',style:`grid-row:${cl.r+1};grid-column:${cl.c+1}`}, inp);
+    if (keySet.has(key)) box.classList.add('key');
+    if (numOf[key]) box.append(h('i',{text:String(numOf[key])}));
+    grid.append(box);
+    if (done){
+      const mine = saved ? (saved[cl.r]||'')[cl.c] : '';
+      inp.value = cl.ch; inp.disabled = true;
+      box.classList.add(mine===cl.ch ? 'ok' : 'bad');
+      return;
+    }
+    inp.addEventListener('focus',()=>{ if(!cells[key].ws[dir]&&cells[key].ws[dir]!==0) dir = cells[key].ws.A!=null?'A':'D'; cur = key; paint(); });
+    inp.addEventListener('click',()=>{ if (inp._was && cells[key].ws.A!=null && cells[key].ws.D!=null){ dir = dir==='A'?'D':'A'; paint(); } inp._was = true; });
+    inp.addEventListener('blur',()=>{ inp._was = false; });
+    inp.addEventListener('input',()=>{ setTimeout(paint,0);
+      const m = [...inp.value.toUpperCase()].filter(ch=>/[A-ZÆØÅ]/.test(ch));
+      inp.value = m.length ? m[m.length-1] : '';
+      if (inp.value) along(1);
+    });
+    inp.addEventListener('keydown',e=>{
+      if (e.key==='ArrowRight'){ e.preventDefault(); dir='A'; step(0,1); }
+      else if (e.key==='ArrowLeft'){ e.preventDefault(); dir='A'; step(0,-1); }
+      else if (e.key==='ArrowDown'){ e.preventDefault(); dir='D'; step(1,0); }
+      else if (e.key==='ArrowUp'){ e.preventDefault(); dir='D'; step(-1,0); }
+      else if (e.key==='Backspace'){ e.preventDefault(); if (inp.value) inp.value=''; else { const was=cur; along(-1); if (cur!==was) inputs[cur].value=''; } }
+      else if (e.key==='Enter'){ e.preventDefault(); along(1); }
+    });
+  });
+  kids.push(grid);
+  if (day.keyCells){ if (done) solEl.textContent = day.solution || ''; kids.push(solEl); }
+  const lists = {A:h('div'), D:h('div')};
+  W_.forEach((w,i)=>{
+    const b = h('button',{type:'button',class:'cl'+(done?(()=>{ return ' '+(w.a.toUpperCase().split('').every((ch,k)=>{ const key=(w.r+(w.dir==='D'?k:0)); const col=(w.c+(w.dir==='A'?k:0)); return saved && (saved[key]||'')[col]===ch; })?'ok':'bad'); })():''),onclick:()=>{ if(done) return; dir=w.dir; go(wordCells(i).find(k=>!inputs[k].value)||wordCells(i)[0]); paint(); }},
+      [h('b',{text:nr(i)+'.'}), w.clue+' ', h('span',{text:`(${w.a.length})`})]);
+    clueEls[i] = b; lists[w.dir].append(b);
+  });
+  const wrap = h('div',{class:'cwc'},[h('h3',{text:'Vannrett'}),lists.A,h('h3',{text:'Loddrett'}),lists.D]);
+  kids.push(wrap);
+  if (done){
+    const n = W_.filter((w,i)=>wordCells(i).every((k,j)=>{ const [rr,cc]=k.split(',').map(Number); return saved && (saved[rr]||'')[cc]===w.a[j].toUpperCase(); })).length;
+    kids.push(resultBox(d, r, `${n} av ${W_.length} ord riktige. Riktige bokstaver er vist, røde ruter var feil eller tomme.`));
+    return kids;
+  }
+  const send = h('button',{class:'btn',onclick:()=>{
+    if (!Object.values(inputs).some(x=>x.value)){ toast('Fyll inn noen bokstaver først.'); return; }
+    const okN = W_.filter((w,i)=>wordOk(i)).length;
+    const rows = []; for (let rr=0;rr<H;rr++){ let line=''; for (let cc=0;cc<W;cc++){ const el=inputs[rr+','+cc]; line += el ? (el.value||'_') : '.'; } rows.push(line); }
+    const pts = okN*C.POINTS.crossword + (okN===W_.length ? C.POINTS.crosswordAll : 0);
+    commit(d,{done:true,fill:rows.join('|'),pts},()=>{ if(okN) confetti(); rerender(d); });
+  }},'Lever kryssordet');
+  kids.push(send, h('div',{class:'note',text:`${C.POINTS.crossword} poeng per riktige ord, og ${C.POINTS.crosswordAll} ekstra hvis alle er riktige. Ett forsøk.`}));
+  setTimeout(()=>{ const f = wordCells(0)[0]; go(f); },60);
+  return kids;
+}
+
+/* ---------- oppsett / profil ---------- */
+function emojiPicker(current, onPick){
+  const wrap = h('div',{class:'emoji-grid'});
+  EMOJIS.forEach(e=>{ const b=h('button',{type:'button',class:e===current?'on':'',onclick:()=>{ wrap.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); onPick(e); }},e); wrap.append(b); });
+  return wrap;
+}
+function openSetup(editing){
+  let emoji = editing ? S.me.emoji : EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+  const kids = [h('h2',{text: editing ? 'Min profil' : 'Velkommen! 🎄'})];
+  const existing = Object.entries(S.players).filter(([,p])=>p&&p.name);
+  if (!editing){
+    kids.push(h('div',{class:'q',text:'Hvem er du? Velg et kallenavn og en figur. Dette er det de andre ser på poengtavlen.'}));
+    if (existing.length){
+      kids.push(h('div',{class:'note',text:'Allerede med? Trykk på deg selv:'}));
+      const pl = h('div',{class:'pl'});
+      existing.forEach(([id,p])=> pl.append(h('button',{onclick:()=>{ S.me={id,name:p.name,emoji:p.emoji||'🎄'}; try{localStorage.setItem(LS_ME,JSON.stringify(S.me));}catch(e){} closeModal(); renderAll(); toast('Velkommen tilbake, '+p.name+'!'); }}, (p.emoji||'🎄')+' '+p.name)));
+      kids.push(pl, h('div',{class:'note',text:'Ellers, lag ny spiller:'}));
+    }
+  }
+  const inp = h('input',{class:'txt',type:'text',maxlength:'20',placeholder:'Navn eller kallenavn',value:editing?S.me.name:'','aria-label':'Navn'});
+  kids.push(h('label',{class:'l',text:'Navn'}), inp, h('label',{class:'l',text:'Figur'}), emojiPicker(emoji, e=>emoji=e));
+  const go = h('button',{class:'btn',onclick:async()=>{
+    const name = inp.value.trim().replace(/\s+/g,' ').slice(0,20);
+    if (!name){ toast('Skriv inn et navn.'); return; }
+    const id = editing ? S.me.id : (crypto.randomUUID ? crypto.randomUUID().replace(/-/g,'').slice(0,16) : (Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,16));
+    const me = {id,name,emoji};
+    go.disabled = true;
+    try{ await saveProfile(me); S.me = me; try{localStorage.setItem(LS_ME,JSON.stringify(me));}catch(e){} closeModal(); renderAll(); toast(editing?'Profilen er oppdatert.':'Kjør på, '+name+'!'); }
+    catch(e){ toast('Kunne ikke lagre. Sjekk nettet og prøv igjen.'); go.disabled=false; }
+  }}, editing ? 'Lagre' : 'Start spillet');
+  kids.push(go);
+  if (editing) kids.push(h('button',{class:'btn ghost',style:'margin-left:8px',onclick:()=>{ try{localStorage.removeItem(LS_ME);}catch(e){} S.me=null; closeModal(); renderAll(); $('#me').hidden=true; openSetup(); }},'Bytt spiller'));
+  showModal(kids);
+  // Kan ikke lukkes uten profil
+  $('#mx').style.display = editing ? '' : (S.me ? '' : 'none');
+}
+
+/* ---------- testmodus (#test i adressen) ---------- */
+function setupTest(){
+  if (location.hash !== '#test') return;
+  S.test.on = true; S.test.date = dayKey(1); S.test.ms = Date.parse(S.test.date+'T12:00:00Z');
+  const bar = $('#testbar'); bar.classList.add('on');
+  const inp = h('input',{type:'date',value:S.test.date});
+  inp.addEventListener('change',()=>{ if(!inp.value) return; S.test.date=inp.value; S.test.ms=Date.parse(inp.value+'T12:00:00Z'); renderAll(); });
+  const reset = h('button',{class:'btn ghost',style:'margin:0;padding:6px 12px',onclick:()=>{ S.players = {}; renderAll(); toast('Testdata nullstilt.'); }},'Nullstill testdata');
+  bar.replaceChildren('🧪 Testmodus. Velg dato:', inp, reset);
+}
+
+/* ---------- snø ---------- */
+function snow(){
+  const box = $('#snow'); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  for(let i=0;i<34;i++){ const s=h('span',{text:'❄'}); s.style.left=Math.random()*100+'%'; s.style.fontSize=(8+Math.random()*12)+'px'; s.style.animationDuration=(9+Math.random()*14)+'s'; s.style.animationDelay=(-Math.random()*20)+'s'; box.append(s); }
+}
+
+/* ---------- start ---------- */
+async function init(){
+  $('#title').firstChild.textContent = C.TITLE + ' ';
+  $('.y').textContent = C.YEAR;
+  document.title = C.TITLE + ' ' + C.YEAR;
+  $('#tab-cal').onclick = ()=>setTab('cal'); $('#tab-board').onclick = ()=>setTab('board');
+  $('#mx').onclick = ()=>{ if (S.me) closeModal(); };
+  $('#ov').addEventListener('click', e=>{ if (e.target.id==='ov' && S.me) closeModal(); });
+  document.addEventListener('keydown', e=>{ if (e.key==='Escape' && S.me) closeModal(); });
+  $('#me').onclick = ()=>openSetup(true);
+  try{ S.me = JSON.parse(localStorage.getItem(LS_ME)); }catch(e){ S.me = null; }
+  if (S.me && !(S.me.id && S.me.name)) S.me = null;
+  snow(); setupTest();
+  await Promise.all([syncClock(), loadPlayers()]);
+  renderAll();
+  if (!S.me) openSetup();
+  else if (!S.test.on && DB && !(S.players[S.me.id] && S.players[S.me.id].name)) { try{ await saveProfile(S.me); }catch(e){} }
+  setInterval(()=>{ renderSub(); }, 1000);
+  let lastDay = todayStr();
+  setInterval(()=>{ const t = todayStr(); if (t !== lastDay){ lastDay = t; renderAll(); } }, 5000);
+  setInterval(async ()=>{
+    if (document.hidden || S.test.on) return;
+    await loadPlayers(); renderHeader(); renderBoard(); renderCal();
+    if (S.openDay && DAYS[S.openDay] && DAYS[S.openDay].type === 'poll') rerender(S.openDay);
+  }, 10000);
+  document.addEventListener('visibilitychange', async ()=>{ if(!document.hidden && !S.test.on){ await syncClock(); await loadPlayers(); renderAll(); } });
+}
+init();
+})();
+</script>
+</body>
+</html>
