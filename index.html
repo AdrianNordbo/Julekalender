@@ -89,6 +89,9 @@ h1 .y{color:var(--gold)}
 .k-red-gift{}
 .k-red-plaid{background-image:linear-gradient(90deg,#ffffff3d 0 3px,transparent 3px),linear-gradient(#ffffff3d 0 3px,transparent 3px);background-size:18px 18px}
 .k-red-stars{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpolygon points='9,2 10.5,7.5 16,9 10.5,10.5 9,16 7.5,10.5 2,9 7.5,7.5' fill='%23ffffff' fill-opacity='.3'/%3E%3C/svg%3E");background-size:18px 18px}
+.tag+.tag{margin-left:6px}
+.sep{border:0;border-top:1px dashed #ffffff30;margin:22px 0 14px}
+.res.day{border-color:var(--gold)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin-top:18px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
 #board{display:flex;flex-direction:column;gap:8px}
@@ -187,12 +190,6 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
   </div>
   <section id="view-cal">
     <div id="grid"></div>
-    <div class="legend">
-      <span>🔒 Låst til datoen</span>
-      <span>✓ Fullført</span>
-      <span>✨ Gullkant og «I dag» = dagens luke</span>
-      <span>+<span id="bonusN">5</span> poeng ekstra hvis du åpner luka på selve dagen</span>
-    </div>
   </section>
   <section id="view-board" hidden><div id="board"></div></section>
 </div>
@@ -207,6 +204,11 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
 'use strict';
 const C = window.JK_CONFIG, DAYS = window.JK_DAYS;
 const DB = (C.DB_URL || '').replace(/\/+$/, '');
+/* Dobbeltluker: en luke kan ha en ekstra del («extra», rebus). Den lagres som egen del med nøkkel «d1x» osv. */
+Object.keys(DAYS).forEach(k=>{ const e = DAYS[k].extra; if (e) DAYS[k+'x'] = Object.assign({type:'text', title:'Rebus'}, e); });
+const baseNum = d => parseInt(d, 10);
+const isExtra = d => typeof d === 'string' && d.endsWith('x');
+const partsOf = d => (DAYS[d] && DAYS[d].extra) ? [d, d+'x'] : [d];
 const EMOJIS = ['🎅','🤶','🧝','🦌','⛄','🎄','⭐','🎁','🍪','🧦','🔔','🕯️','🐻‍❄️','🦉','🧣','🍊'];
 const TYPE_ICON = {poll:'🗳️', quiz:'🎯', text:'🧩', number:'🔢', task:'📸', finale:'🏁', crossword:'✏️'};
 const TYPE_NAME = {poll:'Avstemning', quiz:'Quiz', text:'Gåte', number:'Gjett tallet', task:'Dagens oppdrag', finale:'Finale', crossword:'Kryssord'};
@@ -310,16 +312,27 @@ async function syncClock(){
 /* ---------- poeng ---------- */
 const resOf = (p,d) => (p && p.results && p.results['d'+d]) || null;
 const isDone = r => !!(r && r.done);
-const onTime = (r,d) => !!(r && r.at && osloDate(r.at) === dayKey(d));
-function dayPts(p,d){ const r = resOf(p,d); if(!isDone(r)) return 0; return (r.pts||0) + (onTime(r,d) ? C.POINTS.onTimeBonus : 0); }
+const onTime = (r,d) => !!(r && r.at && osloDate(r.at) === dayKey(baseNum(d)));
+const lukeDone = (p,d) => partsOf(d).every(k => isDone(resOf(p,k)));
+/* «riktig» per del: quiz riktig alternativ, gåte løst, tall innenfor poenggrensene, kryssord helt riktig */
+function partOk(p,k){
+  const r = resOf(p,k), day = DAYS[k]; if (!isDone(r) || !day) return false;
+  if (day.type === 'quiz') return r.choice === day.answer;
+  if (day.type === 'number') return (r.pts||0) > (day.fallback||0);
+  if (day.type === 'crossword') return (r.pts||0) >= day.words.length*C.POINTS.crossword + C.POINTS.crosswordAll;
+  return (r.pts||0) > 0;
+}
+/* En luke teller for streaken når alle delene er riktige og levert på selve dagen */
+const lukeOk = (p,d) => lukeDone(p,d) && partsOf(d).every(k => partOk(p,k) && onTime(resOf(p,k),k));
+function streakAt(p,d){ let n = 0; for (let k = d; k >= 1 && lukeOk(p,k); k--) n++; return n; }
+const bonusOf = (p,d) => lukeOk(p,d) ? Math.min(C.POINTS.streakMax, streakAt(p,d)) : 0;
+function dayPts(p,d){ let s = 0; partsOf(d).forEach(k=>{ const r = resOf(p,k); if (isDone(r)) s += r.pts||0; }); return s + bonusOf(p,d); }
 function total(p){ let t=0; for(let d=1; d<=C.DAYS; d++) t += dayPts(p,d); return t; }
-function doneCount(p){ let n=0; for(let d=1; d<=C.DAYS; d++) if(isDone(resOf(p,d))) n++; return n; }
+function doneCount(p){ let n=0; for(let d=1; d<=C.DAYS; d++) if(lukeDone(p,d)) n++; return n; }
 function streak(p){
   let d = Math.min(todayNum(), C.DAYS); if (d < 1) return 0;
-  if (!(isDone(resOf(p,d)) && onTime(resOf(p,d),d))) d--;
-  let n = 0;
-  while (d >= 1 && isDone(resOf(p,d)) && onTime(resOf(p,d),d)){ n++; d--; }
-  return n;
+  if (!lukeOk(p,d)) d--;
+  return d >= 1 ? streakAt(p,d) : 0;
 }
 const myP = () => S.players[S.me.id] || {name:S.me.name, emoji:S.me.emoji};
 
@@ -327,7 +340,6 @@ const myP = () => S.players[S.me.id] || {name:S.me.name, emoji:S.me.emoji};
 function renderHeader(){
   const chip = $('#me');
   if (S.me){ chip.hidden = false; chip.replaceChildren(h('span',{class:'e',text:S.me.emoji}), h('span',{text:S.me.name}), h('span',{class:'pts',text:total(myP())+' p'})); }
-  $('#bonusN').textContent = C.POINTS.onTimeBonus;
   const banners = $('#banners'); banners.replaceChildren();
   if (!DB) banners.append(h('div',{class:'banner',text:'Demo-modus: ingen database er koblet til, så poengene lagres bare på denne enheten. Se README.md for oppsett.'}));
   if (S.dbErr) banners.append(h('div',{class:'banner err',text:'Får ikke kontakt med poengtavlen akkurat nå. Prøver igjen automatisk.'}));
@@ -359,7 +371,7 @@ function renderCal(){
   const g = $('#grid'); g.replaceChildren();
   const t = todayNum(), me = S.me ? myP() : null, fixed = C.DAYS === 24;
   for (let d=1; d<=C.DAYS; d++){
-    const unlocked = isUnlocked(d), r = me && resOf(me,d), done = isDone(r);
+    const unlocked = isUnlocked(d), done = !!me && lukeDone(me,d);
     const pl = fixed ? PLACE[d] : null;
     const sk = STY[d] || STY_KEYS[d % STY_KEYS.length], [sc, sd] = sk.split('-');
     const cls = ['door', 'c-' + sc, 'k-' + sk];
@@ -371,6 +383,7 @@ function renderCal(){
     kids.push(h('span',{class:'n',text:d}));
     if (!unlocked) kids.push(h('span',{class:'lock',text:'🔒'}));
     else if (done) kids.push(h('span',{class:'pill',text:'✓ '+dayPts(me,d)+' p'}));
+    else if (me && partsOf(d).some(k=>isDone(resOf(me,k)))) kids.push(h('span',{class:'pill t',text:'Halvveis'}));
     else if (d === t) kids.push(h('span',{class:'pill t',text:'I dag'}));
     const b = h('button',{class:cls.join(' '), 'aria-label':`Luke ${d}`+(unlocked?'':' (låst)'), onclick:()=>onDoor(d,b)}, kids);
     if (pl) b.style.cssText = `grid-column:${pl[0]} / span ${pl[2]};grid-row:${pl[1]} / span ${pl[3]}`;
@@ -385,7 +398,7 @@ function renderBoard(){
   const t = Math.min(todayNum(), C.DAYS);
   list.forEach((x,i)=>{
     const medal = ['🥇','🥈','🥉'][i] || String(i+1);
-    const doneToday = t>=1 && isDone(resOf(x.p,t));
+    const doneToday = t>=1 && lukeDone(x.p,t);
     const bits = [`${x.n}/${C.DAYS} luker`];
     if (x.st >= 2) bits.push(`🔥 ${x.st} dager på rad`);
     if (doneToday) bits.push('✅ dagens luke');
@@ -417,28 +430,48 @@ function onDoor(d, btn){
 }
 function head(d){
   const day = DAYS[d];
-  return [h('h2',{text:`Luke ${d}: ${day.title}`}), h('span',{class:'tag',text:TYPE_NAME[day.type]})];
+  const tag = day.tag || (isExtra(d) && day.type === 'text' ? 'Rebus' : TYPE_NAME[day.type]);
+  if (isExtra(d)) return [h('h2',{text:`Del 2: ${day.title}`}), h('span',{class:'tag',text:tag})];
+  const kids = [h('h2',{text:`Luke ${d}: ${day.title}`}), h('span',{class:'tag',text:tag})];
+  if (day.extra) kids.push(h('span',{class:'tag',text:'Dobbeltluke'}));
+  return kids;
 }
 function resultBox(d, r, extra){
-  const bonus = onTime(r,d);
-  const kids = [h('b',{text:`+${dayPts(myP(),d)} poeng`})];
-  if (bonus) kids.push(` (inkl. +${C.POINTS.onTimeBonus} for å åpne på selve dagen)`);
-  else kids.push(' (ingen dagsbonus, siden luka ikke ble fullført på dagen)');
-  const box = h('div',{class:'res'}, kids);
+  const box = h('div',{class:'res'}, h('b',{text:`+${r.pts||0} poeng`}));
   if (extra) box.append(h('div',{style:'margin-top:6px',text:extra}));
   return box;
+}
+/* samlet oppsummering når hele luka er fullført, med streakbonus */
+function dayBox(d){
+  const me = myP(); if (!lukeDone(me,d)) return null;
+  const b = bonusOf(me,d); let msg;
+  if (b){ const n = streakAt(me,d); msg = `🔥 Streak: ${n} ${n===1?'dag':'dager'} på rad med riktig svar${n>=C.POINTS.streakMax?' (maks bonus)':''}. Bonus: +${b} poeng.`; }
+  else if (partsOf(d).some(k=>!onTime(resOf(me,k),k))) msg = 'Ingen streakbonus, siden luka ikke ble fullført på selve dagen.';
+  else msg = 'Ingen streakbonus, siden ikke alt var riktig. Streaken starter på nytt.';
+  return h('div',{class:'res day'}, h('b',{text:`Luke ${d} totalt: ${dayPts(me,d)} poeng`}), h('div',{style:'margin-top:6px',text:msg}));
 }
 async function commit(d, data, after){
   try{ await saveResult(d, data); renderAll(); after(); }
   catch(e){ toast('Kunne ikke lagre svaret. Sjekk nettet og prøv igjen.'); }
 }
+const VIEWS = {poll:viewPoll, quiz:viewQuiz, text:viewText, number:viewNumber, task:viewTask, finale:viewFinale, crossword:viewCrossword};
 function openDay(d){
   S.openDay = d;
-  const day = DAYS[d]; if(!day) return;
-  const f = {poll:viewPoll, quiz:viewQuiz, text:viewText, number:viewNumber, task:viewTask, finale:viewFinale, crossword:viewCrossword}[day.type];
-  showModal(f(d, day));
+  const day = DAYS[d]; if (!day) return;
+  const nodes = VIEWS[day.type](d, day);
+  if (day.extra){
+    nodes.push(h('hr',{class:'sep'}));
+    /* del 2 vises først når del 1 er besvart, så spørsmålet ikke gir bort svaret i del 1 */
+    if (isDone(resOf(myP(), d))) nodes.push(...VIEWS[DAYS[d+'x'].type](d+'x', DAYS[d+'x']));
+    else nodes.push(h('div',{class:'note',text:'Del 2 vises når du har svart på del 1.'}));
+  }
+  const box = dayBox(d); if (box) nodes.push(box);
+  showModal(nodes);
 }
-function rerender(d){ if (S.openDay === d) openDay(d); }
+function rerender(d){
+  const b = baseNum(d);
+  if (S.openDay === b){ const st = $('#modal').scrollTop; openDay(b); $('#modal').scrollTop = st; }
+}
 
 /* quiz */
 function viewQuiz(d, day){
@@ -486,7 +519,7 @@ function viewText(d, day){
   kids.push(inp, h('button',{class:'btn',onclick:submit},'Svar'));
   kids.push(h('div',{class:'note',text:`Forsøk ${tries+1} av ${max}. Poeng: ${C.POINTS.text.slice(0,max).join(' / ')} etter hvor tidlig du klarer det.`}));
   if (tries >= 1 && day.hint) kids.push(h('div',{class:'note',text:'💡 Hint: '+day.hint}));
-  setTimeout(()=>inp.focus(),50);
+  if (!isExtra(d)) setTimeout(()=>inp.focus(),50);
   return kids;
 }
 /* number */
@@ -595,8 +628,12 @@ function viewCrossword(d, day){
   const grid = h('div',{class:'cw',style:`--w:${W}`}), inputs = {};
   const solEl = h('div',{class:'cw-sol'});
   const saved = done && typeof r.fill === 'string' ? r.fill.split('|') : null;
+  /* et ord er riktig med opptil «tol» feil bokstaver (skrivefeil), standard 0 */
+  const missCount = (i, get) => W_[i].a.toUpperCase().split('').reduce((n,ch,k)=>{ const w = W_[i]; return n + (get(w.r+(w.dir==='D'?k:0), w.c+(w.dir==='A'?k:0)) === ch ? 0 : 1); }, 0);
+  const accepted = (i, get) => missCount(i,get) <= (W_[i].tol||0);
+  const savedOk = i => !!saved && accepted(i, (rr,cc)=>(saved[rr]||'')[cc]);
   let cur = null, dir = 'A';
-  const wordOk = i => W_[i].a.toUpperCase().split('').every((ch,k)=>{ const w=W_[i]; const key=(w.r+(w.dir==='D'?k:0))+','+(w.c+(w.dir==='A'?k:0)); return inputs[key].value.toUpperCase()===ch; });
+  const wordOk = i => accepted(i, (rr,cc)=>inputs[rr+','+cc].value.toUpperCase());
   const wordCells = i => { const w=W_[i]; return w.a.split('').map((_,k)=>(w.r+(w.dir==='D'?k:0))+','+(w.c+(w.dir==='A'?k:0))); };
   const activeWord = () => { if(!cur) return null; const ws = cells[cur].ws; return ws[dir]!=null ? ws[dir] : (ws.A!=null?ws.A:ws.D); };
   const clueEls = {};
@@ -623,7 +660,7 @@ function viewCrossword(d, day){
     if (done){
       const mine = saved ? (saved[cl.r]||'')[cl.c] : '';
       inp.value = cl.ch; inp.disabled = true;
-      box.classList.add(mine===cl.ch ? 'ok' : 'bad');
+      box.classList.add(mine===cl.ch || Object.values(cl.ws).every(savedOk) ? 'ok' : 'bad');
       return;
     }
     inp.addEventListener('focus',()=>{ if(!cells[key].ws[dir]&&cells[key].ws[dir]!==0) dir = cells[key].ws.A!=null?'A':'D'; cur = key; paint(); });
@@ -647,14 +684,14 @@ function viewCrossword(d, day){
   if (day.keyCells){ if (done) solEl.textContent = day.solution || ''; kids.push(solEl); }
   const lists = {A:h('div'), D:h('div')};
   W_.forEach((w,i)=>{
-    const b = h('button',{type:'button',class:'cl'+(done?(()=>{ return ' '+(w.a.toUpperCase().split('').every((ch,k)=>{ const key=(w.r+(w.dir==='D'?k:0)); const col=(w.c+(w.dir==='A'?k:0)); return saved && (saved[key]||'')[col]===ch; })?'ok':'bad'); })():''),onclick:()=>{ if(done) return; dir=w.dir; go(wordCells(i).find(k=>!inputs[k].value)||wordCells(i)[0]); paint(); }},
+    const b = h('button',{type:'button',class:'cl'+(done?(savedOk(i)?' ok':' bad'):''),onclick:()=>{ if(done) return; dir=w.dir; go(wordCells(i).find(k=>!inputs[k].value)||wordCells(i)[0]); paint(); }},
       [h('b',{text:nr(i)+'.'}), w.clue+' ', h('span',{text:`(${w.a.length})`})]);
     clueEls[i] = b; lists[w.dir].append(b);
   });
   const wrap = h('div',{class:'cwc'},[h('h3',{text:'Vannrett'}),lists.A,h('h3',{text:'Loddrett'}),lists.D]);
   kids.push(wrap);
   if (done){
-    const n = W_.filter((w,i)=>wordCells(i).every((k,j)=>{ const [rr,cc]=k.split(',').map(Number); return saved && (saved[rr]||'')[cc]===w.a[j].toUpperCase(); })).length;
+    const n = W_.filter((w,i)=>savedOk(i)).length;
     kids.push(resultBox(d, r, `${n} av ${W_.length} ord riktige. Riktige bokstaver er vist, røde ruter var feil eller tomme.`));
     return kids;
   }

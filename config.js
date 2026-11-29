@@ -18,6 +18,6 @@ window.JK_CONFIG = {
     task: 10,          // for å ha gjort dagens oppdrag
     crossword: 2,      // per riktig ord i kryssordet (luke 24)
     crosswordAll: 8,   // ekstra hvis hele kryssordet er riktig
-    onTimeBonus: 5     // bonus for å fullføre luka på selve dagen
+    streakMax: 5       // streakbonus: +1 første dag, +2 neste osv. opp til dette. Krever riktig svar på selve dagen, dag etter dag
   }
 };

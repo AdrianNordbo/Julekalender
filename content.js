@@ -5,32 +5,41 @@
 //   text    – skriv inn svar, tre forsøk (answers = godkjente svar; stor/liten bokstav og tegn spiller ingen rolle)
 //   number  – gjett et tall (tiers = [[maks avvik, poeng], ...], jo nærmere jo bedre)
 //   crossword – kryssord (brukes på luke 24). Hvert ord har rad, kolonne, retning, svar og hint
+//   extra: legg til «extra: { ... }» på en luke for å gjøre den til en dobbeltluke. Del 2 vises når del 1 er besvart.
+//          Uten «type» er del 2 en rebus (text), men den kan også være quiz (se luke 3)
 //   (poll og task finnes også i koden, men er ikke i bruk)
 window.JK_DAYS = {
   1: { type: 'quiz', title: 'Stjernen',
+       extra: { title: 'Rebus', q: 'Hva forestiller rebusen?', display: '🔔🎶', answers: ['Bjelleklang', 'Jingle Bells'], hint: 'En av verdens mest kjente julesanger. Sleden farer av gårde.' },
        q: 'Hva symboliserer stjernen på toppen av juletreet?',
        options: ['Betlehemsstjernen', 'Nordstjernen', 'Julenissens lykkestjerne', 'Et ønske'], answer: 0,
        explain: 'Betlehemsstjernen, som ifølge julefortellingen viste de vise menn veien til Jesusbarnet.' },
 
   2: { type: 'text', title: 'Emoji-gåte',
-       q: 'Hvilken klassiker (ballett og film) skjuler seg bak emojiene?',
-       display: '🌰🔨🩰',
+       q: 'Hvilken kjent forestilling er dette?',
+       display: '🌰🔨',
        hint: 'Tsjajkovskij skrev musikken. Den handler om en leke som kommer til live.',
        answers: ['Nøtteknekkeren', 'Nøtteknekker', 'The Nutcracker', 'Nutcracker'] },
 
-  3: { type: 'quiz', title: 'Slede og rein',
-       q: 'Hvor mange reinsdyr trekker julenissens slede dersom vi inkluderer Rudolf?',
-       options: ['8', '9', '10', '12'], answer: 1,
-       explain: 'Ni: de åtte rein fra det klassiske diktet, pluss Rudolf.' },
+  3: { type: 'text', title: 'Rebus', tag: 'Rebus',
+       q: 'Hva er dette?',
+       display: '🦌🔴👃',
+       hint: 'Verdens mest kjente reinsdyr.',
+       answers: ['Rudolf', 'Rudolf med den røde nesen'],
+       extra: { type: 'quiz', title: 'Quiz',
+                q: 'Hvor mange reinsdyr trekker julenissens slede dersom vi inkluderer Rudolf?',
+                options: ['8', '9', '10', '12'], answer: 1,
+                explain: 'Ni: de åtte rein fra det klassiske diktet, pluss Rudolf.' } },
 
   4: { type: 'text', title: 'Anagram',
        q: 'Bokstavene er blandet. Hvilket ord med 13 bokstaver er det?',
        display: 'E S L T S L N A K Y R R Ø',
-       hint: 'Ingen to av dem er like.',
+       hint: 'Ingen av dem er like.',
        answers: ['Snøkrystaller', 'Snøkrystall'] },
 
   5: { type: 'number', title: 'Gjett tallet',
-       q: 'Hvor mange bein har en voksen person?',
+       extra: { title: 'Rebus', q: 'Hva forestiller rebusen?', display: '🌶️🍪👨', answers: ['Pepperkakemannen', 'Pepperkakemann'], hint: 'Han løper fra alle i eventyret.' },
+       q: 'Hvor mange bein har en voksen person? Tell alle beina inni kroppen, ikke bare de to du går på.',
        answer: 206, unit: 'bein',
        tiers: [[0.05, 10], [0.15, 6], [0.3, 3]], fallback: 1,
        explain: 'Voksne har 206 bein. Babyer har rundt 300, men mange vokser sammen.' },
@@ -42,6 +51,7 @@ window.JK_DAYS = {
        answers: ['Home Alone', 'Hjemme alene', 'Alene hjemme', 'Hjem alene'] },
 
   7: { type: 'quiz', title: 'Juletreet i London',
+       extra: { title: 'Rebus', q: 'Hva forestiller rebusen?', display: '🎁 + 📄', answers: ['Gavepapir'], hint: 'Det rives i stykker på julaften.' },
        q: 'Hvilken norsk by sender hvert år et stort juletre til London?',
        options: ['Bergen', 'Oslo', 'Trondheim', 'Stavanger'], answer: 1,
        explain: 'Oslo. Treet står på Trafalgar Square som takk for hjelp under andre verdenskrig.' },
@@ -59,6 +69,7 @@ window.JK_DAYS = {
        answers: ['Pepperkakehus'] },
 
   10: { type: 'quiz', title: 'Julemat i verden',
+       extra: { title: 'Rebus', q: 'Hva forestiller rebusen?', display: '🥜🍬🐷', answers: ['Marsipangris'], hint: 'Søt, rosa og spiselig.' },
         q: 'I hvilket land er det blitt tradisjon for mange å spise KFC til jul?',
         options: ['Kina', 'Japan', 'Brasil', 'Island'], answer: 1,
         explain: 'Japan. Siden 1970-tallet har mange japanere bestilt fastfood-kylling til jul.' },
@@ -70,6 +81,7 @@ window.JK_DAYS = {
         answers: ['Flåklypa Grand Prix', 'Flåklypa Grandprix', 'Flåklypa'] },
 
   12: { type: 'quiz', title: 'De tre vise menn',
+       extra: { title: 'Rebus', q: 'Hva forestiller rebusen?', display: '🤫🌃⭐', answers: ['Stille natt', 'Stille natt, hellige natt', 'Silent Night'], hint: 'En av verdens mest kjente julesalmer.' },
         q: 'Hva var de tre gavene de vise menn kom med til Jesusbarnet?',
         options: ['Gull, virak og myrra', 'Gull, sølv og bronse', 'Gull, sølv og myrra', 'Kopper, gull og krydder'], answer: 0,
         explain: 'Gull, virak og myrra.' },
@@ -92,6 +104,7 @@ window.JK_DAYS = {
         answers: ['Polarekspressen', 'Polar Express', 'The Polar Express'] },
 
   16: { type: 'quiz', title: 'Norge rundt',
+       extra: { title: 'Rebus', q: 'Hva forestiller rebusen?', display: '🎄 − 3️⃣ + 🍽️', answers: ['Julemiddag'], hint: 'Tallet 3 er det samme som «tre» her.' },
         q: 'Hva heter Norges nest høyeste fjell?',
         options: ['Galdhøpiggen', 'Glittertind', 'Snøhetta', 'Store Skagastølstind'], answer: 1,
         explain: 'Glittertind i Jotunheimen, bare noen få meter lavere enn Galdhøpiggen (2469 moh.). Store Skagastølstind er nummer tre.' },
@@ -114,6 +127,7 @@ window.JK_DAYS = {
         answers: ['Adventskalender'] },
 
   20: { type: 'quiz', title: 'Nissens drakt',
+       extra: { title: 'Rebus', q: 'Hva forestiller rebusen?', display: '🎅🟦🏔️', answers: ['Jul i Blåfjell', 'Blåfjell'], hint: 'Thorbjørn Egner skrev om dyrene som feirer jul i fjellet.' },
         q: 'Hvilken farge hadde Coca-Colas julenisse opprinnelig før den røde drakten ble populær?',
         options: ['Grønn', 'Blå', 'Lilla', 'Gul'], answer: 0,
         explain: 'Grønn er svaret mange kjenner. Helt nøyaktig var nissen allerede rød før Coca-Cola, men eldre tegninger viste ham ofte i grønt, og noen ganger i brunt eller blått.' },
@@ -136,6 +150,7 @@ window.JK_DAYS = {
   24: { type: 'crossword', title: 'Julekryssord',
         intro: 'Løs alle ordene. Bokstavene i de gule rutene, ovenfra og ned, danner en julehilsen. Du har ett forsøk. Trykk på en rute igjen for å bytte mellom vannrett og loddrett.',
         // r = rad, c = kolonne (begge fra 0), dir = A (vannrett) eller D (loddrett), a = svaret
+        // tol: 1 = godtar én feil bokstav i ordet (skrivefeil)
         // keyCells = rutene som danner løsningsordet (i rekkefølge), solution = løsningsordet
         keyCells: [[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[10,6]],
         solution: 'GLEDELIG JUL',
@@ -149,7 +164,7 @@ window.JK_DAYS = {
           { r: 6, c: 6, dir: 'A', a: 'INGEFÆR', clue: 'Krydder som gir pepperkakene deres varme smak' },
           { r: 7, c: 1, dir: 'A', a: 'BAKING', clue: 'Mange gjør det i ukene før jul for å få «sju slags» kaker' },
           { r: 8, c: 6, dir: 'A', a: 'JULETRE', clue: 'Pyntes med kuler og stjerne i stua' },
-          { r: 9, c: 0, dir: 'A', a: 'KENGURU', clue: 'I Australia er det sommer til jul. Dette hoppende dyret er landets symbol' },
-          { r: 10, c: 6, dir: 'A', a: 'LUCIA', clue: 'Hun bærer lys i håret 13. desember' }
+          { r: 9, c: 0, dir: 'A', tol: 1, a: 'KENGURU', clue: 'I Australia er det sommer til jul. Dette hoppende dyret er landets symbol' },
+          { r: 10, c: 6, dir: 'A', tol: 1, a: 'LUCIA', clue: 'Hun bærer lys i håret 13. desember' }
         ] }
 };
