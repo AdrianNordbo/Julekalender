@@ -208,7 +208,8 @@ const DB = (C.DB_URL || '').replace(/\/+$/, '');
 Object.keys(DAYS).forEach(k=>{ const e = DAYS[k].extra; if (e) DAYS[k+'x'] = Object.assign({type:'text', title:'Rebus'}, e); });
 const baseNum = d => parseInt(d, 10);
 const isExtra = d => typeof d === 'string' && d.endsWith('x');
-const partsOf = d => (DAYS[d] && DAYS[d].extra) ? [d, d+'x'] : [d];
+/* poenggivende deler; en «optional» ekstradel (bonusspørsmål) teller ikke for poeng eller streak */
+const partsOf = d => (DAYS[d] && DAYS[d].extra && !DAYS[d].extra.optional) ? [d, d+'x'] : [d];
 const EMOJIS = ['🎅','🤶','🧝','🦌','⛄','🎄','⭐','🎁','🍪','🧦','🔔','🕯️','🐻‍❄️','🦉','🧣','🍊'];
 const TYPE_ICON = {poll:'🗳️', quiz:'🎯', text:'🧩', number:'🔢', task:'📸', finale:'🏁', crossword:'✏️'};
 const TYPE_NAME = {poll:'Avstemning', quiz:'Quiz', text:'Gåte', number:'Gjett tallet', task:'Dagens oppdrag', finale:'Finale', crossword:'Kryssord'};
@@ -431,9 +432,9 @@ function onDoor(d, btn){
 function head(d){
   const day = DAYS[d];
   const tag = day.tag || (isExtra(d) && day.type === 'text' ? 'Rebus' : TYPE_NAME[day.type]);
-  if (isExtra(d)) return [h('h2',{text:`Del 2: ${day.title}`}), h('span',{class:'tag',text:tag})];
+  if (isExtra(d)) return [h('h2',{text:day.optional ? day.title : `Del 2: ${day.title}`}), h('span',{class:'tag',text:tag})];
   const kids = [h('h2',{text:`Luke ${d}: ${day.title}`}), h('span',{class:'tag',text:tag})];
-  if (day.extra) kids.push(h('span',{class:'tag',text:'Dobbeltluke'}));
+  if (day.extra && !day.extra.optional) kids.push(h('span',{class:'tag',text:'Dobbeltluke'}));
   return kids;
 }
 function resultBox(d, r, extra){
@@ -463,7 +464,7 @@ function openDay(d){
     nodes.push(h('hr',{class:'sep'}));
     /* del 2 vises først når del 1 er besvart, så spørsmålet ikke gir bort svaret i del 1 */
     if (isDone(resOf(myP(), d))) nodes.push(...VIEWS[DAYS[d+'x'].type](d+'x', DAYS[d+'x']));
-    else nodes.push(h('div',{class:'note',text:'Del 2 vises når du har svart på del 1.'}));
+    else nodes.push(h('div',{class:'note',text: day.extra.optional ? 'Et bonusspørsmål åpnes når du har levert kryssordet.' : 'Del 2 vises når du har svart på del 1.'}));
   }
   const box = dayBox(d); if (box) nodes.push(box);
   showModal(nodes);
@@ -477,18 +478,25 @@ function rerender(d){
 function viewQuiz(d, day){
   const r = resOf(myP(), d), done = isDone(r);
   const kids = head(d); kids.push(h('div',{class:'q',text:day.q}));
+  /* forceCorrect: bare riktig alternativ kan velges; de andre gir «Feil svar, prøv igjen» uten å lagre noe */
+  const fb = h('div',{class:'note bad',text:'Feil svar, prøv igjen.',hidden:true});
   day.options.forEach((o,i)=>{
     const cls = ['opt']; if (done){ if (i===day.answer) cls.push('right'); else if (i===r.choice) cls.push('wrong'); }
-    kids.push(h('button',{class:cls.join(' '), disabled:done, onclick:()=>{
+    const btn = h('button',{class:cls.join(' '), disabled:done, onclick:()=>{
       const ok = i===day.answer;
+      if (day.forceCorrect && !ok){
+        fb.hidden = false; btn.classList.add('wrong'); setTimeout(()=>btn.classList.remove('wrong'),700); toast('Feil svar, prøv igjen!'); return;
+      }
       commit(d, {done:true, choice:i, pts: ok?C.POINTS.quiz:0}, ()=>{ if(ok) confetti(); rerender(d); });
-    }}, o));
+    }}, o);
+    kids.push(btn);
   });
   if (done){
     kids.push(h('div',{class:'note '+(r.choice===day.answer?'ok':'bad'),text:r.choice===day.answer?'Riktig!':'Feil denne gangen.'}));
     kids.push(h('div',{class:'note',text:day.explain||''}));
-    kids.push(resultBox(d, r));
-  } else kids.push(h('div',{class:'note',text:`Ett forsøk. Riktig svar gir ${C.POINTS.quiz} poeng.`}));
+    if (!day.noScore) kids.push(resultBox(d, r));
+  } else if (day.forceCorrect){ kids.push(fb, h('div',{class:'note',text:'Bonusspørsmål uten poeng.'})); }
+  else kids.push(h('div',{class:'note',text:`Ett forsøk. Riktig svar gir ${C.POINTS.quiz} poeng.`}));
   return kids;
 }
 /* text (emoji / anagram) */

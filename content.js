@@ -148,6 +148,15 @@ window.JK_DAYS = {
         explain: 'Kevin McCallister, spilt av Macaulay Culkin.' },
 
   24: { type: 'crossword', title: 'Julekryssord',
+        // Bonusspørsmål som åpnes etter kryssordet. Gir ingen poeng. Bare riktig alternativ kan velges.
+        extra: { type: 'quiz', title: 'Bonusspørsmål', tag: 'Bonus', optional: true, forceCorrect: true, noScore: true,
+                 q: 'Hvem har kjøpt den beste julegaven til Adrian?',
+                 options: ['Oi shit, det har jeg glemt!!',
+                           'Han fortjener ikke gave i år...',
+                           'Jeg har brukt minst 10.000kr, hvis ikke må jeg skynde meg ned på butikken før det stenger og kjøpe noe mer!',
+                           'Jeg har kjøpt noe fint, håper han blir glad'],
+                 answer: 2,
+                 explain: 'Selvfølgelig! Det var det eneste riktige svaret. God jul! 🎁' },
         intro: 'Løs alle ordene. Bokstavene i de gule rutene, ovenfra og ned, danner en julehilsen. Du har ett forsøk. Trykk på en rute igjen for å bytte mellom vannrett og loddrett.',
         // r = rad, c = kolonne (begge fra 0), dir = A (vannrett) eller D (loddrett), a = svaret
         // tol: 1 = godtar én feil bokstav i ordet (skrivefeil)
